@@ -1,70 +1,60 @@
-# Getting Started with Create React App
+# University Client
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A React front end for a university student portal — registration, course enrollment, fee payment, results, and an admin panel for managing faculties and courses.
 
-## Available Scripts
+## What it does
 
-In the project directory, you can run:
+Students sign up through a multi-step registration flow, log in, register for courses each semester, check their final results, and pay school fees. Admins manage faculties and upload course lists. Authentication is handled via Laravel Sanctum against a separate backend (see below).
 
-### `npm start`
+## Tech stack
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+- **React 17** (Create React App, class and function components mixed)
+- **React Router v5** for client-side routing, with a `ProtectedRoutes` wrapper for authenticated pages
+- **Material-UI v4 / MUI v5** (both present — a sign the app was migrated mid-project) and Bootstrap for layout
+- **Axios** for HTTP, using Sanctum's CSRF-cookie flow (`/sanctum/csrf-cookie` before login/register)
+- **SheetJS (xlsx)** for exporting data to spreadsheets
+- **SweetAlert** for user-facing confirmation dialogs
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+## Architecture
 
-### `npm test`
+```mermaid
+flowchart LR
+  subgraph Client["University Client (this repo)"]
+    Login["Login / Registration"]
+    Account["Student Account\n(Dashboard, Course Reg, Fees, Results)"]
+    Admin["Admin Panel\n(Faculty, Courses)"]
+  end
+  Client -->|Axios + Sanctum CSRF cookie| API["Laravel API\n(transaction-manager backend)"]
+  API --> DB[(Database)]
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+The client calls a Laravel backend over Sanctum's cookie-based auth — the frontend fetches `/sanctum/csrf-cookie` before any login or registration request, then hits REST endpoints like `/api/login`, `/api/register`, `/api/user`, and `/api/has-paid-fee`. In the code, that backend is reached at `transaction-manager-cmr.herokuapp.com` in some components and `localhost:8000` in others — it corresponds to the [transaction-manager](https://github.com/ndenyambi/transaction-manager) repo, a related but separate project, rather than to the newer COT-Buea suite (COT-Buea-Client/Server/Admin), which is a different, independently-built student portal.
 
-### `npm run build`
+## Key features
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- **Multi-step registration** (`src/components/Registration`) — a four-page sign-up flow with a confirmation ("Thanks") screen
+- **Student account area** (`src/components/Account`) — dashboard, course registration, CA scores, final results, fee payment, transaction history, and photo/password management
+- **Admin panel** (`src/components/Admin`) — manage faculties, upload course lists, change admin password
+- **Protected routing** — `ProtectedRoutes.jsx` gates authenticated pages
+- **Excel export** (`Excel.jsx`, `Exports.js`) — exports student/course data to spreadsheets using SheetJS
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Local setup
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```bash
+npm install
+npm start
+```
 
-### `npm run eject`
+Runs on `http://localhost:3000`. The app expects a compatible Laravel Sanctum API — by default pointed at `http://localhost:8000` in most components (a few still hardcode the Heroku staging URL, so check `src/components` before running against a different backend).
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+## Environment
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+This project predates `.env`-based configuration — API URLs are hardcoded per-component rather than read from environment variables. To run it against your own backend, update the `axios` base URLs in `src/components/Login`, `src/components/Account`, and `src/components/Admin`.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+## Deployment
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+This is a pure React SPA, so it's static-deployable (Vercel, Netlify, or GitHub Pages) once the API URLs point at a live backend. It was previously deployed alongside the `transaction-manager` Heroku app referenced in the code.
 
-## Learn More
+---
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Developed by [Nfor Nde Nyambi](https://nde.ndetek.com)
